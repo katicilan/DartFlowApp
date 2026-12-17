@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun X01GameScreen(
@@ -38,8 +37,22 @@ fun X01GameScreen(
     val isBust = viewModel.isBustTriggered
 
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
     var backPressedTime by remember { mutableStateOf(0L) }
+
+    LaunchedEffect(currentPlayer, winner, viewModel.showLegSummaryScreen) {
+        if (viewModel.isCurrentPlayerBot() && winner == null && !viewModel.showLegSummaryScreen) {
+            delay(800)
+            viewModel.playBotTurn(context)
+        }
+    }
+
+    if (viewModel.showLegSummaryScreen && winner == null) {
+        LegSummaryScreen(
+            viewModel = viewModel,
+            onNextLegClick = { viewModel.continueToNextLeg() }
+        )
+        return
+    }
 
     BackHandler {
         val currentTime = System.currentTimeMillis()
@@ -77,13 +90,12 @@ fun X01GameScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Mod: ${mode.name}",
+                        text = "Mod: ${mode.name} • ${viewModel.selectedOutMode.displayName}",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.secondary
                     )
-                    // ISPIS BROJA RUNDE
                     Text(
-                        text = "Runda: ${viewModel.currentRound} / ${viewModel.getMaxRounds(viewModel.currentTrackedMode)}", // <-- Ovdje čitamo direktno iz ViewModela!
+                        text = "Runda: ${viewModel.currentRound} / ${viewModel.getMaxRounds(viewModel.currentTrackedMode)}",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFE65100)
@@ -98,7 +110,7 @@ fun X01GameScreen(
                 )
             }
 
-            // --- SREDIŠNJI DIO: Glavni prikaz bodova ---
+            // --- SREDIŠNJI DIO: Glavni prikaz bodova i Checkout savjetnik ---
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (winner != null) {
                     Text(
@@ -120,10 +132,35 @@ fun X01GameScreen(
                         color = if (isBust) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "PPT: ${viewModel.getPlayerPPT(currentPlayer)}",
+                        text = "PPT: ${viewModel.getPlayerPPT(currentPlayer)}  •  PPD: ${viewModel.getPlayerPPD(currentPlayer)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.Black
                     )
+
+                    val checkoutHint = CheckoutGuide.getCheckoutHint(currentScore, viewModel.selectedOutMode)
+                    if (viewModel.selectedInMode == InMode.DOUBLE_IN && viewModel.hasPlayerOpenedIn[currentPlayer] != true) {
+                        Text(
+                            text = "🔒 Potreban DOUBLE IN za početak",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFD32F2F),
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    } else if (checkoutHint != null) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFF1B5E20).copy(alpha = 0.9f),
+                            modifier = Modifier.padding(top = 6.dp)
+                        ) {
+                            Text(
+                                text = "Izlaz: $checkoutHint",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -178,7 +215,7 @@ fun X01GameScreen(
 
                     IconButton(
                         onClick = { viewModel.undoLastDart() },
-                        enabled = winner == null && viewModel.currentDarts.any { it != null },
+                        enabled = winner == null && !viewModel.isCurrentPlayerBot() && viewModel.currentDarts.any { it != null },
                         modifier = Modifier
                             .background(MaterialTheme.colorScheme.errorContainer, shape = CircleShape)
                             .size(44.dp)
@@ -206,6 +243,7 @@ fun X01GameScreen(
                             viewModel.isDoubleActive = it
                             if (it) viewModel.isTripleActive = false
                         },
+                        enabled = winner == null && !viewModel.isCurrentPlayerBot(),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("DOUBLE (x2)", fontWeight = FontWeight.Bold)
@@ -217,6 +255,7 @@ fun X01GameScreen(
                             viewModel.isTripleActive = it
                             if (it) viewModel.isDoubleActive = false
                         },
+                        enabled = winner == null && !viewModel.isCurrentPlayerBot(),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("TRIPLE (x3)", fontWeight = FontWeight.Bold)
@@ -224,6 +263,7 @@ fun X01GameScreen(
                 }
 
                 val numbers = (1..20).toList() + listOf(25, 0)
+                val controlsEnabled = winner == null && !viewModel.isCurrentPlayerBot()
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     numbers.chunked(4).forEach { rowNumbers ->
@@ -241,9 +281,9 @@ fun X01GameScreen(
                                 val isTripleBullBlocked = number == 25 && viewModel.isTripleActive
 
                                 Button(
-                                    onClick = { viewModel.handleNumberClick(number,context) },
+                                    onClick = { viewModel.handleNumberClick(number, context) },
                                     modifier = Modifier.weight(1f),
-                                    enabled = winner == null && !isTripleBullBlocked,
+                                    enabled = controlsEnabled && !isTripleBullBlocked,
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = if (number == 25) Color(0xFFD32F2F) else if (number == 0) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.secondaryContainer,
@@ -262,14 +302,20 @@ fun X01GameScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                TextButton(
+                    onClick = { viewModel.undoLastTurn(context) },
+                    enabled = controlsEnabled,
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text("↺ Poništi zadnji krug", fontWeight = FontWeight.Bold)
+                }
 
                 Button(
                     onClick = { viewModel.nextPlayer(context) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
-                    enabled = winner == null && (viewModel.currentDarts.all { it != null } || isBust),
+                    enabled = controlsEnabled && (viewModel.currentDarts.all { it != null } || isBust),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text("SLJEDEĆI IGRAČ", fontSize = 16.sp, fontWeight = FontWeight.Bold)

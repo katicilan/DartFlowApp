@@ -29,6 +29,7 @@ fun CricketGameScreen(
     val activePlayer = viewModel.getCurrentPlayer()
     val playerPoints = viewModel.playersScores[activePlayer] ?: 0
     val playerHits = viewModel.cricketStatus[activePlayer] ?: mapOf()
+    val isNoScore = viewModel.selectedCricketVariant == CricketVariant.NO_SCORE
 
     val context = LocalContext.current
     var backPressedTime by remember { mutableStateOf(0L) }
@@ -49,7 +50,7 @@ fun CricketGameScreen(
     if (viewModel.winnerName != null) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text(text = "Kraj utakmice! 🎯", fontWeight = FontWeight.Bold) },
+            title = { Text(text = "Kraj partije! 🎯", fontWeight = FontWeight.Bold) },
             text = { Text(text = "Pobjednik: ${viewModel.winnerName}!", fontSize = 18.sp) },
             confirmButton = {
                 Button(onClick = { onGameFinished() }) {
@@ -60,8 +61,6 @@ fun CricketGameScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-
-        // --- 1. POZADINSKA SLIKA SA 50% PROZIRNOSTI ---
         Image(
             painter = painterResource(id = R.drawable.wallpaper),
             contentDescription = "Pozadina",
@@ -70,19 +69,22 @@ fun CricketGameScreen(
             alpha = 0.5f
         )
 
-        // --- 2. GLAVNI SADRŽAJ EKRANA ---
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
-            // --- PRIKAZ BROJA RUNDE NA SAMOM VRHU ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                Text(
+                    text = viewModel.selectedCricketVariant.displayName,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
                 Text(
                     text = "Runda: ${viewModel.currentRound} / 15",
                     style = MaterialTheme.typography.labelLarge,
@@ -94,7 +96,6 @@ fun CricketGameScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // --- INFO O IGRAČU I BODOVIMA ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -103,17 +104,24 @@ fun CricketGameScreen(
                 Column {
                     Text(text = "IGRAČ", fontSize = 14.sp, color = Color.DarkGray, fontWeight = FontWeight.Bold)
                     Text(text = activePlayer, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        text = "MPR: ${viewModel.getPlayerMPR(activePlayer)}",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF2E7D32)
+                    )
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(text = "Bodovi", fontSize = 14.sp, color = Color.DarkGray, fontWeight = FontWeight.Bold)
-                    Text(text = playerPoints.toString(), fontSize = 26.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onBackground)
+                if (!isNoScore) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(text = "Bodovi", fontSize = 14.sp, color = Color.DarkGray, fontWeight = FontWeight.Bold)
+                        Text(text = playerPoints.toString(), fontSize = 26.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onBackground)
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // --- TABLICA SEKTORA (20 - 15 + BULL) ---
-            val sectors = listOf("20", "19", "18", "17", "16", "15", "BULL")
+            val sectors = viewModel.cricketSectors.toList()
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -126,7 +134,7 @@ fun CricketGameScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f) // Blago prozirna kartica da se vidi wallpaper
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
                         )
                     ) {
                         Row(
@@ -136,7 +144,6 @@ fun CricketGameScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            // Prikaz kvačica (hits)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 repeat(3) { index ->
                                     val isHit = index < hits
@@ -149,7 +156,6 @@ fun CricketGameScreen(
                                 }
                             }
 
-                            // Gumb za unos pogotka u sektor
                             Button(
                                 onClick = { viewModel.handleCricketSectorClick(sector, context) },
                                 shape = RoundedCornerShape(8.dp),
@@ -172,7 +178,6 @@ fun CricketGameScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // --- GUMB ZA SLJEDEĆEG IGRAČA ---
             Button(
                 onClick = { viewModel.nextCricketPlayer(context) },
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),

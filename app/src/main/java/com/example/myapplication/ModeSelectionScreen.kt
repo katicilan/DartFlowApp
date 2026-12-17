@@ -1,14 +1,13 @@
 package com.example.myapplication
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.*
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -16,10 +15,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ModeSelectionScreen(onModeSelected: (DartMode) -> Unit) {
+fun ModeSelectionScreen(
+    onX01Selected: () -> Unit,
+    onCricketSelected: () -> Unit
+) {
     Box(modifier = Modifier.fillMaxSize()) {
-
-
         Image(
             painter = painterResource(id = R.drawable.wallpaper),
             contentDescription = "Pozadina",
@@ -27,28 +27,43 @@ fun ModeSelectionScreen(onModeSelected: (DartMode) -> Unit) {
             contentScale = ContentScale.Crop,
             alpha = 0.8f
         )
+
         Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(text = "ODABERI MOD IGRE", fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 32.dp))
+            Text(
+                text = "ODABERI MOD IGRE",
+                fontSize = 30.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White,
+                modifier = Modifier.padding(bottom = 24.dp)
+            )
 
-            Button(onClick = { onModeSelected(DartMode.MODE_301) }, modifier = Modifier.fillMaxWidth().height(60.dp).padding(vertical = 4.dp)) {
-                Text("301", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            }
+            Image(
+                painter = painterResource(id = R.drawable.mode_x01),
+                contentDescription = "X01 mod",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp)
+                    .clickable { onX01Selected() },
+                contentScale = ContentScale.Fit
+            )
 
-            Button(onClick = { onModeSelected(DartMode.MODE_501) }, modifier = Modifier.fillMaxWidth().height(60.dp).padding(vertical = 4.dp)) {
-                Text("501", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            }
+            Spacer(modifier = Modifier.height(20.dp))
 
-            Button(onClick = { onModeSelected(DartMode.MODE_1001) }, modifier = Modifier.fillMaxWidth().height(60.dp).padding(vertical = 4.dp)) {
-                Text("1001", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            }
-
-            Button(onClick = { onModeSelected(DartMode.CRICKET) }, modifier = Modifier.fillMaxWidth().height(60.dp).padding(vertical = 4.dp)) {
-                Text("CRICKET", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            }
+            Image(
+                painter = painterResource(id = R.drawable.mode_cricket),
+                contentDescription = "Cricket mod",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp)
+                    .clickable { onCricketSelected() },
+                contentScale = ContentScale.Fit
+            )
         }
     }
 }

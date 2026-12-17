@@ -57,14 +57,44 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             // --- 1. Ekran: Odabir moda ---
+                            // --- 1. Ekran: Odabir X01 ili CRICKET ---
                             composable(route = "mode_selection") {
                                 ModeSelectionScreen(
-                                    onModeSelected = { selectedMode ->
-                                        gameViewModel.currentTrackedMode = selectedMode
-                                        navController.navigate("player_selection")
+                                    onX01Selected = {
+                                        navController.navigate("x01_setup")
+                                    },
+                                    onCricketSelected = {
+                                        navController.navigate("cricket_setup")
                                     }
                                 )
                             }
+
+// --- 1a. Postavke X01 ---
+                            composable(route = "x01_setup") {
+                                X01SetupScreen(
+                                    viewModel = gameViewModel,
+                                    onContinueToPlayers = {
+                                        navController.navigate("player_selection")
+                                    },
+                                    onBack = {
+                                        navController.popBackStack()
+                                    }
+                                )
+                            }
+
+// --- 1b. Odabir vrste Cricketa ---
+                            composable(route = "cricket_setup") {
+                                CricketSetupScreen(
+                                    viewModel = gameViewModel,
+                                    onVariantSelected = {
+                                        navController.navigate("player_selection")
+                                    },
+                                    onBack = {
+                                        navController.popBackStack()
+                                    }
+                                )
+                            }
+
 
                             // --- 2. Ekran: Odabir igrača ---
                             composable(route = "player_selection") {
